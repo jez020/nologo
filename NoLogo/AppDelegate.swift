@@ -19,6 +19,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             updates: .shared,
             shortcuts: .shared
         )
+        Task { await LogoLightModel.shared.refresh() }
         UserDefaults.standard.register(defaults: ["showDockIcon": true])
         let showDockIcon = UserDefaults.standard.bool(forKey: "showDockIcon")
         NSApplication.shared.setActivationPolicy(showDockIcon ? .regular : .accessory)
