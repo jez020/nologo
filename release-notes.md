@@ -1,3 +1,3 @@
 ## What's new
 
-- Fixed bugs
+- Fixed a bug during onboarding that may break the app. Reinstall the helper to continue!
