@@ -135,7 +135,10 @@ enum LogoLightController {
         destination=\(shellQuote(destination))
         plist_path=\(shellQuote(LogoLightHelperConfiguration.launchDaemonPath))
         if [ -e "$destination" ] || [ -e "$plist_path" ]; then
-            echo 'A helper is already installed. Remove Helper, then run setup again.' >&2
+            if [ -e "$destination" ] && [ -e "$plist_path" ] && /bin/launchctl print system/\(LogoLightHelperConfiguration.serviceName) >/dev/null 2>&1; then
+                exit 0
+            fi
+            echo 'A partial helper installation exists. Remove Helper, then run setup again.' >&2
             exit 1
         fi
         /usr/bin/install -d -o root -g wheel -m 755 /Library/PrivilegedHelperTools /Library/LaunchDaemons
@@ -159,8 +162,15 @@ enum LogoLightController {
         /usr/bin/printf '%s' \(shellQuote(plist)) > "$plist_path"
         /usr/sbin/chown root:wheel "$plist_path"
         /bin/chmod 644 "$plist_path"
-        /bin/launchctl bootstrap system "$plist_path"
-        published=0
+        if /bin/launchctl bootstrap system "$plist_path"; then
+            published=0
+        elif /bin/launchctl print system/\(LogoLightHelperConfiguration.serviceName) >/dev/null 2>&1; then
+            # launchd can register and start the job while still returning an I/O
+            # error. Preserve the healthy installation and verify it over XPC.
+            published=0
+        else
+            exit 1
+        fi
         """
         return script
     }
